@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../services/product_api.dart';
-//H1.C Firebase Auth para cerrar sesión
-import 'package:firebase_auth/firebase_auth.dart';
-import 'login_screen.dart';
+//H2.C Logout compartido (Firebase + Google) y pantalla de Configuración
+import '../services/auth_service.dart';
+import 'settings_screen.dart';
 import '../widgets/product_card.dart';
 import 'product_form_screen.dart';
 
@@ -135,20 +135,20 @@ class _ProductsScreenState extends State<ProductsScreen> {
       appBar: AppBar(
         title: const Text('Catálogo'),
         actions: [
+          //H2.C Ir a Configuración (gafete de perfil)
+          IconButton(
+            tooltip: 'Configuración',
+            icon: const Icon(Icons.settings),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
+          ),
           //H1.C Cerrar sesión
           IconButton(
             tooltip: 'Cerrar sesión',
             icon: const Icon(Icons.logout),
-            onPressed: () async {
-              await FirebaseAuth.instance.signOut();
-              if (!context.mounted) return;
-              //Regresar al Login borrando el historial de pantallas
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (route) => false,
-              );
-            },
+            onPressed: () => AuthService.signOut(context),
           ),
         ],
       ),
