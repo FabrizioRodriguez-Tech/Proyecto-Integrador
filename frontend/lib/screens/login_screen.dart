@@ -6,6 +6,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'products_screen.dart';
 //H1.B Importar la pantalla de registro
 import 'signup_screen.dart';
+//H2.C Google Sign-In
+import 'package:google_sign_in/google_sign_in.dart';
+import '../services/auth_service.dart';
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -41,6 +44,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
    //5.2 Variable para mostrar el CircularProgressIndicator mientras carga
   bool _isLoading = false;
+  //H2.C Loading del botón de Google
+  bool _isGoogleLoading = false;
 
   //H1.A Mensaje global único (OWASP): nunca decimos si falló el correo o la contraseña
   static const String _genericError =
@@ -109,6 +114,43 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       _trigFail?.fire();
       _showMessage(_genericError);
+    }
+  }
+
+  //H2.C Iniciar sesión con Google: el osito celebra y vamos al catálogo
+  Future<void> _onGoogleLogin() async {
+    FocusScope.of(context).unfocus();
+    _typingDebounce?.cancel();
+    _isChecking?.change(false);
+    _isHandsUp?.change(false);
+    _numLook?.value = 50.0;
+
+    setState(() => _isGoogleLoading = true);
+    try {
+      await AuthService.signInWithGoogle();
+      if (!mounted) return;
+      setState(() => _isGoogleLoading = false);
+      _trigSuccess?.fire();
+      await Future.delayed(const Duration(seconds: 2));
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const ProductsScreen()),
+      );
+    } on GoogleSignInException catch (e) {
+      if (!mounted) return;
+      setState(() => _isGoogleLoading = false);
+      //Si el usuario cerró la ventana de Google, no es un error
+      if (e.code == GoogleSignInExceptionCode.canceled) return;
+      debugPrint('Google Sign-In: $e');
+      _trigFail?.fire();
+      _showMessage('No se pudo iniciar sesión con Google.');
+    } catch (e) {
+      debugPrint('Google Sign-In: $e');
+      if (!mounted) return;
+      setState(() => _isGoogleLoading = false);
+      _trigFail?.fire();
+      _showMessage('No se pudo iniciar sesión con Google.');
     }
   }
 
@@ -336,6 +378,35 @@ class _LoginScreenState extends State<LoginScreen> {
                           "Login",
                           style: TextStyle(color: Colors.white, fontSize: 18),
                         ),
+                ),
+                const SizedBox(height: 12),
+                //H2.C Botón "Continuar con Google"
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: Size(screenSize.width, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: (_isLoading || _isGoogleLoading) ? null : _onGoogleLogin,
+                  icon: _isGoogleLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text(
+                          'G',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.blue,
+                          ),
+                        ),
+                  label: const Text(
+                    'Continuar con Google',
+                    style: TextStyle(fontSize: 16, color: Colors.black87),
+                  ),
                 ),
                 const SizedBox(height: 20),
                 SizedBox(
