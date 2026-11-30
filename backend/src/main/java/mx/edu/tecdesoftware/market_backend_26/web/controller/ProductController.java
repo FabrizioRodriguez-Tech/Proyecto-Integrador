@@ -42,7 +42,17 @@ public class ProductController {
 
     @PostMapping("")
     public ResponseEntity <Product> save(@RequestBody Product product){
-        return new ResponseEntity<>(productService.save(product),HttpStatus. OK);
+        //H2.B 201 Created al dar de alta
+        return new ResponseEntity<>(productService.save(product),HttpStatus.CREATED);
+    }
+
+    //H2.B Editar producto existente
+    @PutMapping("/{id}")
+    public ResponseEntity<Product> update(@PathVariable("id") int productId,
+                                          @RequestBody Product product){
+        return productService.update(productId, product)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")

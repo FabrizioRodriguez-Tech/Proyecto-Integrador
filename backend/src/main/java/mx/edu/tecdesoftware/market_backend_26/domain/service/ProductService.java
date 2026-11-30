@@ -24,7 +24,14 @@ public class ProductService {
     }
 
     public Product save(Product product){
+        //H2.B Todo producto nuevo nace activo
+        product.setActive(true);
         return productRepository.save(product);
+    }
+
+    //H2.B Actualizar (PUT)
+    public Optional<Product> update(int productId, Product product){
+        return productRepository.update(productId, product);
     }
 
     public boolean delete(int productId){

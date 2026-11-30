@@ -29,6 +29,10 @@ public class Producto {
 
     private boolean estado;
 
+    //H2.A URL pública de la imagen en Supabase Storage
+    @Column(name = "image_url")
+    private String imageUrl;
+
     @ManyToOne
     @JoinColumn(name = "id_categoria",
             insertable = false , updatable = false)
@@ -88,6 +92,14 @@ public class Producto {
 
     public void setEstado(boolean estado) {
         this.estado = estado;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public Categoria getCategoria() {

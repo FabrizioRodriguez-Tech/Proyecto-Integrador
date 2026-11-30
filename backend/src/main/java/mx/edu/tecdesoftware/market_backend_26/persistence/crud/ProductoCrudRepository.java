@@ -15,6 +15,10 @@ public interface ProductoCrudRepository
     List<Producto> findByIdcategoriaOrderByNombreAsc(Integer idCategoria);
 
 
+    //H2.B Solo productos activos (los eliminados tienen estado = false)
+    List<Producto> findByEstadoTrueOrderByNombreAsc();
+
+
     // Obtener productos con bajo stock
     Optional<List<Producto>> findByCantidadStockLessThanAndEstado(
             int cantidad,

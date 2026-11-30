@@ -9,6 +9,8 @@ public class Product {
     private int stock;
     private boolean active;
     private Category category;
+    //H2.A URL pública de la imagen (Supabase Storage)
+    private String imageUrl;
 
     public int getProductId() {
         return productId;
@@ -56,6 +58,14 @@ public class Product {
 
     public void setCategory(Category category) {
         this.category = category;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public int getStock() {

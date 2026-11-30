@@ -10,5 +10,6 @@ public interface ProductRepository {
     Optional<List<Product>> getByScarceProducts (int quantity);
     Optional<Product> getProduct (int productId);
     Product save(Product product);
+    Optional<Product> update(int productId, Product product);
     void delete (int productId);
 }

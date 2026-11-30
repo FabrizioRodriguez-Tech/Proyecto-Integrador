@@ -17,7 +17,8 @@ public interface ProductMapper {
             @Mapping(source = "cantidadStock", target = "stock"),
             @Mapping(source = "estado", target = "active"),
             @Mapping(source = "categoria", target = "category"),
-            @Mapping(source = "idcategoria", target = "categoryId")
+            @Mapping(source = "idcategoria", target = "categoryId"),
+            @Mapping(source = "imageUrl", target = "imageUrl")
     })
     Product toProduct(Producto producto);
 
@@ -32,6 +33,7 @@ public interface ProductMapper {
             @Mapping(source = "stock", target = "cantidadStock"),
             @Mapping(source = "active", target = "estado"),
             @Mapping(source = "categoryId", target = "idcategoria"),
+            @Mapping(source = "imageUrl", target = "imageUrl"),
 
             @Mapping(target = "idProducto", ignore = true),
             @Mapping(target = "codigoBarras", ignore = true),
