@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import '../theme/gstore_theme.dart';
 import '../services/product_api.dart';
 //H2.C Logout compartido (Firebase + Google) y pantalla de Configuración
 import '../services/auth_service.dart';
 import 'settings_screen.dart';
 import '../widgets/product_card.dart';
 import 'product_form_screen.dart';
+//Extras: animación Lottie (+2), búsqueda por voz (+3) y chatbot (+6)
+import 'package:lottie/lottie.dart';
+import 'package:speech_to_text/speech_to_text.dart';
+import 'chat_screen.dart';
 
 //H2.B Catálogo: GridView de tarjetas, buscador, filtros por categoría,
 //CRUD completo y vista de "Servidor no disponible" con botón Reintentar.
@@ -24,10 +29,64 @@ class _ProductsScreenState extends State<ProductsScreen> {
   String _query = '';
   int? _selectedCategoryId; //null = Todas
 
+  //Extra +3: búsqueda por voz
+  final _searchCtrl = TextEditingController();
+  final SpeechToText _speech = SpeechToText();
+  bool _speechReady = false;
+  bool _isListening = false;
+
   @override
   void initState() {
     super.initState();
     _loadProducts();
+  }
+
+  //Extra +3: escuchar el micrófono y poner lo dicho en el buscador
+  Future<void> _toggleListening() async {
+    if (_isListening) {
+      await _speech.stop();
+      if (mounted) setState(() => _isListening = false);
+      return;
+    }
+
+    //initialize() pide el permiso de micrófono la primera vez
+    if (!_speechReady) {
+      _speechReady = await _speech.initialize(
+        onStatus: (status) {
+          if (status == 'done' || status == 'notListening') {
+            if (mounted) setState(() => _isListening = false);
+          }
+        },
+        onError: (error) {
+          debugPrint('Voz: ${error.errorMsg}');
+          if (mounted) setState(() => _isListening = false);
+        },
+      );
+    }
+    if (!_speechReady) {
+      _showMessage('El reconocimiento de voz no está disponible.', color: Colors.redAccent);
+      return;
+    }
+
+    setState(() => _isListening = true);
+    await _speech.listen(
+      localeId: 'es_MX',
+      listenFor: const Duration(seconds: 10),
+      onResult: (result) {
+        if (!mounted) return;
+        setState(() {
+          _query = result.recognizedWords;
+          _searchCtrl.text = _query;
+        });
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _speech.stop();
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
   //GET a Spring Boot. Si falla (servidor apagado), mostramos la vista de error.
@@ -133,8 +192,24 @@ class _ProductsScreenState extends State<ProductsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Catálogo'),
+        //G-Store: logo de control + nombre
+        title: const Row(
+          children: [
+            Icon(Icons.sports_esports, color: GStoreColors.neon),
+            SizedBox(width: 8),
+            Text('G-Store', style: TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
         actions: [
+          //Extra +6: chatbot asistente de compras
+          IconButton(
+            tooltip: 'Asistente G-Store',
+            icon: const Icon(Icons.smart_toy),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => ChatScreen(products: _products)),
+            ),
+          ),
           //H2.C Ir a Configuración (gafete de perfil)
           IconButton(
             tooltip: 'Configuración',
@@ -155,7 +230,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       floatingActionButton: (_isLoading || _serverError)
           ? null
           : FloatingActionButton.extended(
-              backgroundColor: Colors.pinkAccent,
+              backgroundColor: GStoreColors.purple,
               foregroundColor: Colors.white,
               onPressed: () => _openForm(),
               icon: const Icon(Icons.add),
@@ -208,10 +283,22 @@ class _ProductsScreenState extends State<ProductsScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
           child: SearchBar(
-            hintText: 'Buscar producto...',
+            controller: _searchCtrl,
+            hintText: _isListening ? 'Escuchando...' : 'Buscar juegos, consolas...',
             leading: const Icon(Icons.search),
             elevation: const WidgetStatePropertyAll(1.0),
             onChanged: (value) => setState(() => _query = value),
+            //Extra +3: botón de micrófono
+            trailing: [
+              IconButton(
+                tooltip: 'Buscar por voz',
+                onPressed: _toggleListening,
+                icon: Icon(
+                  _isListening ? Icons.mic : Icons.mic_none,
+                  color: _isListening ? Colors.redAccent : null,
+                ),
+              ),
+            ],
           ),
         ),
         //H2.B Chips para filtrar por categoría
@@ -247,11 +334,18 @@ class _ProductsScreenState extends State<ProductsScreen> {
             onRefresh: _loadProducts,
             child: products.isEmpty
                 ? ListView(
-                    children: const [
-                      SizedBox(height: 120),
-                      Icon(Icons.search_off, size: 60, color: Colors.grey),
-                      SizedBox(height: 8),
-                      Center(child: Text('No hay productos que coincidan')),
+                    children: [
+                      const SizedBox(height: 60),
+                      //Extra +2: animación Lottie cuando no hay resultados
+                      Lottie.asset(
+                        'assets/empty_box.json',
+                        height: 200,
+                        //Si falta el archivo, mostramos un ícono en su lugar
+                        errorBuilder: (context, error, stack) =>
+                            const Icon(Icons.search_off, size: 60, color: Colors.grey),
+                      ),
+                      const SizedBox(height: 8),
+                      const Center(child: Text('No hay productos que coincidan')),
                     ],
                   )
                 : GridView.builder(

@@ -52,3 +52,6 @@ app.*.map.json
 lib/firebase_options.dart
 **/google-services.json
 **/GoogleService-Info.plist
+
+# Extra +6: llave de la API de IA - Groq (no subir)
+lib/secrets.dart
