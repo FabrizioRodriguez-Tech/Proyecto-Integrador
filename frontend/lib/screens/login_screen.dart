@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/gstore_theme.dart';
 import 'package:rive/rive.dart';
 import 'dart:async'; //3.1 Importar el timer
 //5.1 Importar Firebase Auth y la pantalla de productos
@@ -93,6 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       //5.6 Apagar loading, disparar éxito del osito y esperar a que termine su animación
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
@@ -298,7 +300,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     }
                   },
                   decoration: InputDecoration(
-                    hintText: "Email",
+                    hintText: "Correo electrónico",
                     prefixIcon: const Icon(Icons.email),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -327,7 +329,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                   obscureText: _isObscure,
                   decoration: InputDecoration(
-                    hintText: "Password",
+                    hintText: "Contraseña",
                     prefixIcon: const Icon(Icons.lock),
                     suffixIcon: IconButton(
                       onPressed: () {
@@ -346,15 +348,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                //H1.C "Forgot password?" ahora abre el diálogo
+                //H1.C "¿Olvidaste tu contraseña?" abre el diálogo
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: _showForgotPasswordDialog,
                     child: const Text(
-                      "Forgot password?",
+                      "¿Olvidaste tu contraseña?",
                       style: TextStyle(
-                        color: Colors.black,
+                        color: Colors.white70,
                         decoration: TextDecoration.underline,
                       ),
                     ),
@@ -366,16 +368,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   //Toma todo el ancho posible
                   minWidth: screenSize.width,
                   height: 50,
-                  color: Colors.pinkAccent,
+                  color: GStoreColors.purple,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  onPressed: _onLogin,
+                  //Deshabilitado mientras carga (evita iniciar sesión dos veces)
+                  onPressed: (_isLoading || _isGoogleLoading) ? null : _onLogin,
+                  disabledColor: GStoreColors.purple,
                   //5.9 Mostrar CircularProgressIndicator si está cargando, o el texto Login
                   child: _isLoading
                       ? const CircularProgressIndicator(color: Colors.white)
                       : const Text(
-                          "Login",
+                          "Iniciar sesión",
                           style: TextStyle(color: Colors.white, fontSize: 18),
                         ),
                 ),
@@ -405,7 +409,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                   label: const Text(
                     'Continuar con Google',
-                    style: TextStyle(fontSize: 16, color: Colors.black87),
+                    style: TextStyle(fontSize: 16, color: Colors.white),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -414,9 +418,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text("Don't have an account"),
+                      const Text("¿No tienes cuenta?"),
                       TextButton(
-                        //H1.B Navegar al registro con push (para poder regresar)
+                        //H1.B "Regístrate" navega al registro con push (para poder regresar)
                         onPressed: () {
                           Navigator.push(
                             context,
@@ -426,9 +430,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           );
                         },
                         child: const Text(
-                          "Sign up",
+                          "Regístrate",
                           style: TextStyle(
-                            color: Colors.black,
+                            color: GStoreColors.neon,
                             fontWeight: FontWeight.bold,
                             decoration: TextDecoration.underline,
                           ),
@@ -451,6 +455,8 @@ class _LoginScreenState extends State<LoginScreen> {
     _passwordFocus.dispose();
     //3.5 Liberar
     _typingDebounce?.cancel();
+    //Liberar la máquina de estados del osito
+    _controller?.dispose();
     //Liberar los controllers de texto
     emailCtrl.dispose();
     passCtrl.dispose();

@@ -10,8 +10,7 @@ void main() {
   testWidgets('SignUpScreen muestra el formulario y las reglas', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: SignUpScreen()));
 
-    expect(find.text('Crear cuenta'), findsOneWidget);
+    expect(find.text('Crear cuenta'), findsWidgets); //título y botón
     expect(find.text('Mínimo 8 caracteres'), findsOneWidget);
-    expect(find.text('Sign up'), findsOneWidget);
   });
 }

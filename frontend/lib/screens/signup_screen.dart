@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/gstore_theme.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 //H1.B Pantalla de Registro: aquí SÍ mostramos errores por campo y las reglas
@@ -90,7 +91,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         'invalid-email' => 'El formato del correo no es válido.',
         'weak-password' => 'La contraseña es muy débil.',
         'network-request-failed' => 'Sin conexión. Revisa tu internet.',
-        _ => 'No se pudo crear la cuenta (${e.code}).',
+        _ => 'No se pudo crear la cuenta. Intenta de nuevo.',
       };
       _showMessage(message);
     } finally {
@@ -108,7 +109,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           color: ok ? Colors.green : Colors.grey,
         ),
         const SizedBox(width: 6),
-        Text(text, style: TextStyle(color: ok ? Colors.green : Colors.black54)),
+        Text(text, style: TextStyle(color: ok ? Colors.green : Colors.white60)),
       ],
     );
   }
@@ -184,14 +185,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 MaterialButton(
                   minWidth: double.infinity,
                   height: 50,
-                  color: Colors.pinkAccent,
+                  color: GStoreColors.purple,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                   onPressed: _isLoading ? null : _onSignUp,
                   child: _isLoading
                       ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text('Sign up',
+                      : const Text('Crear cuenta',
                           style: TextStyle(color: Colors.white, fontSize: 18)),
                 ),
               ],
