@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/gstore_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
@@ -48,7 +49,7 @@ class SettingsScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [Colors.pinkAccent, Colors.deepPurple],
+                      colors: [GStoreColors.purple, Color(0xFF00B8D4)],
                     ),
                   ),
                   child: Column(
@@ -59,7 +60,7 @@ class SettingsScreen extends StatelessWidget {
                         backgroundColor: Colors.white,
                         child: CircleAvatar(
                           radius: 40,
-                          backgroundColor: Colors.pink.shade100,
+                          backgroundColor: GStoreColors.surface,
                           backgroundImage:
                               photoUrl != null ? NetworkImage(photoUrl) : null,
                           child: photoUrl == null
@@ -68,7 +69,7 @@ class SettingsScreen extends StatelessWidget {
                                   style: const TextStyle(
                                       fontSize: 32,
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.deepPurple),
+                                      color: GStoreColors.neon),
                                 )
                               : null,
                         ),

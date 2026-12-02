@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/gstore_theme.dart';
 
 //Formato de precio: 1234.5 -> $1,234.50
 String formatPrice(num price) {
@@ -57,7 +58,7 @@ class ProductCard extends StatelessWidget {
                         : const Center(child: CircularProgressIndicator(strokeWidth: 2)),
                     //Si la URL falla o está vacía, mostramos un ícono
                     errorBuilder: (context, error, stack) => Container(
-                      color: Colors.grey.shade200,
+                      color: GStoreColors.surface,
                       child: const Icon(Icons.image_not_supported,
                           size: 40, color: Colors.grey),
                     ),
@@ -70,7 +71,7 @@ class ProductCard extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.85),
                       shape: const CircleBorder(),
                       child: PopupMenuButton<String>(
-                        icon: const Icon(Icons.more_vert, size: 20),
+                        icon: const Icon(Icons.more_vert, size: 20, color: Colors.black87),
                         onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
                         itemBuilder: (_) => const [
                           PopupMenuItem(value: 'edit', child: Text('Editar')),
@@ -94,11 +95,11 @@ class ProductCard extends StatelessWidget {
                   Text(category,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                      style: TextStyle(color: Colors.grey.shade400, fontSize: 12)),
                   const SizedBox(height: 6),
                   Text(formatPrice(price),
                       style: const TextStyle(
-                          color: Colors.pinkAccent,
+                          color: GStoreColors.neon,
                           fontWeight: FontWeight.bold,
                           fontSize: 16)),
                   const SizedBox(height: 6),

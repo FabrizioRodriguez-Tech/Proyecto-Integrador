@@ -7,7 +7,7 @@ class ProductApi {
   // - Emulador Android: http://10.0.2.2:8090
   // - Simulador iOS: http://localhost:8090
   // - Celular físico (misma Wi-Fi): http://IP_DE_TU_PC:8090
-  static const String baseUrl = 'http://10.0.2.2:8090';
+  static const String baseUrl = 'http://localhost:8090';
 
   //Si el servidor no responde en 8 segundos, lo tratamos como apagado
   static const Duration _timeout = Duration(seconds: 8);

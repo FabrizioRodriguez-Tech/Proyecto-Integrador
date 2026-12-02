@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/gstore_theme.dart';
 import '../services/product_api.dart';
 
 //H2.B Formulario para dar de alta (POST) o editar (PUT) un producto
@@ -104,7 +105,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       imageCtrl.text.trim(),
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stack) => Container(
-                        color: Colors.grey.shade200,
+                        color: GStoreColors.surface,
                         child: const Icon(Icons.image_not_supported,
                             size: 48, color: Colors.grey),
                       ),
@@ -171,7 +172,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 const SizedBox(height: 24),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.pinkAccent,
+                    backgroundColor: GStoreColors.purple,
                     minimumSize: const Size.fromHeight(50),
                   ),
                   onPressed: _isSaving ? null : _save,
