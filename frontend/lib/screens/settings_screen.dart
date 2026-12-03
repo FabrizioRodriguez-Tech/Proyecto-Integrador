@@ -18,14 +18,31 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    //Usuario autenticado actualmente
+    //Usuario autenticado: Firebase (correo o Google) o Supabase (GitLab)
     final User? user = FirebaseAuth.instance.currentUser;
+    final gitlab = AuthService.gitlabUser;
+    final bool isGitLab = user == null && gitlab != null;
+    final Map<String, dynamic> meta = gitlab?.userMetadata ?? {};
 
-    final String email = user?.email ?? 'Sin correo';
-    final String name = user?.displayName ?? email.split('@').first;
-    final String? photoUrl = user?.photoURL;
+    final String email = user?.email ?? gitlab?.email ?? 'Sin correo';
+    final String name = user?.displayName ??
+        (meta['full_name'] ?? meta['name'] ?? meta['user_name'])?.toString() ??
+        email.split('@').first;
+    final String? photoUrl = user?.photoURL ?? meta['avatar_url']?.toString();
+    final String uid = user?.uid ?? gitlab?.id ?? '—';
+    final DateTime? createdAt = user?.metadata.creationTime ??
+        DateTime.tryParse(gitlab?.createdAt ?? '');
+    final DateTime? lastSignIn = user?.metadata.lastSignInTime ??
+        DateTime.tryParse(gitlab?.lastSignInAt ?? '');
     final bool isGoogle =
         user?.providerData.any((p) => p.providerId == 'google.com') ?? false;
+    final String providerLabel = isGitLab
+        ? 'Cuenta de GitLab'
+        : isGoogle
+            ? 'Cuenta de Google'
+            : 'Correo y contraseña';
+    final IconData providerIcon =
+        isGitLab ? Icons.code : (isGoogle ? Icons.g_mobiledata : Icons.email);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Configuración')),
@@ -82,8 +99,8 @@ class SettingsScreen extends StatelessWidget {
                               fontWeight: FontWeight.bold)),
                       const SizedBox(height: 4),
                       Chip(
-                        avatar: Icon(isGoogle ? Icons.g_mobiledata : Icons.email, size: 18),
-                        label: Text(isGoogle ? 'Cuenta de Google' : 'Correo y contraseña'),
+                        avatar: Icon(providerIcon, size: 18),
+                        label: Text(providerLabel),
                       ),
                     ],
                   ),
@@ -97,12 +114,12 @@ class SettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.fingerprint),
                   title: const Text('UID'),
-                  subtitle: Text(user?.uid ?? '—'),
+                  subtitle: Text(uid),
                   trailing: IconButton(
                     tooltip: 'Copiar UID',
                     icon: const Icon(Icons.copy, size: 20),
                     onPressed: () {
-                      Clipboard.setData(ClipboardData(text: user?.uid ?? ''));
+                      Clipboard.setData(ClipboardData(text: uid));
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('UID copiado')),
                       );
@@ -112,12 +129,12 @@ class SettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.calendar_today),
                   title: const Text('Cuenta creada'),
-                  subtitle: Text(_formatDate(user?.metadata.creationTime)),
+                  subtitle: Text(_formatDate(createdAt)),
                 ),
                 ListTile(
                   leading: const Icon(Icons.access_time),
                   title: const Text('Último acceso'),
-                  subtitle: Text(_formatDate(user?.metadata.lastSignInTime)),
+                  subtitle: Text(_formatDate(lastSignIn)),
                 ),
               ],
             ),

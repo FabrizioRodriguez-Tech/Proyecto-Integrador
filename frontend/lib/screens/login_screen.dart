@@ -10,6 +10,8 @@ import 'signup_screen.dart';
 //H2.C Google Sign-In
 import 'package:google_sign_in/google_sign_in.dart';
 import '../services/auth_service.dart';
+//GitLab (Supabase Auth)
+import 'package:supabase_flutter/supabase_flutter.dart' as supa;
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -47,6 +49,13 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   //H2.C Loading del botón de Google
   bool _isGoogleLoading = false;
+  //GitLab: loading del botón y bandera de "esperando regreso del navegador"
+  bool _isGitLabLoading = false;
+  bool _waitingGitLab = false;
+  StreamSubscription<supa.AuthState>? _supabaseSub;
+
+  //Hay algún inicio de sesión en curso (deshabilita los botones)
+  bool get _busy => _isLoading || _isGoogleLoading || _isGitLabLoading;
 
   //H1.A Mensaje global único (OWASP): nunca decimos si falló el correo o la contraseña
   static const String _genericError =
@@ -156,6 +165,44 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  //GitLab por Supabase: abre el navegador; el regreso se detecta en _supabaseSub
+  Future<void> _onGitLabLogin() async {
+    FocusScope.of(context).unfocus();
+    _typingDebounce?.cancel();
+    _isChecking?.change(false);
+    _isHandsUp?.change(false);
+    _numLook?.value = 50.0;
+
+    setState(() => _isGitLabLoading = true);
+    try {
+      _waitingGitLab = true;
+      await AuthService.signInWithGitLab();
+    } catch (e) {
+      debugPrint('GitLab: $e');
+      _waitingGitLab = false;
+      if (!mounted) return;
+      _trigFail?.fire();
+      _showMessage('No se pudo iniciar sesión con GitLab.');
+    } finally {
+      //El navegador ya se abrió: quitamos el loading del botón
+      if (mounted) setState(() => _isGitLabLoading = false);
+    }
+  }
+
+  //Cuando GitLab regresa a la app y Supabase confirma la sesión:
+  //el osito celebra y vamos al catálogo
+  Future<void> _onGitLabSignedIn() async {
+    _waitingGitLab = false;
+    if (!mounted) return;
+    _trigSuccess?.fire();
+    await Future.delayed(const Duration(seconds: 2));
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const ProductsScreen()),
+    );
+  }
+
   //H1.C Recuperar contraseña con un Dialog
   Future<void> _showForgotPasswordDialog() async {
     final resetCtrl = TextEditingController(text: emailCtrl.text.trim());
@@ -205,6 +252,12 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState(){
     super.initState();
+    //GitLab: escuchar cuando Supabase inicia sesión al volver del navegador
+    _supabaseSub = AuthService.supabaseAuthChanges.listen((data) {
+      if (data.event == supa.AuthChangeEvent.signedIn && _waitingGitLab) {
+        _onGitLabSignedIn();
+      }
+    });
     _emailFocus.addListener(() {
       if (_emailFocus.hasFocus){
         if (_isHandsUp != null){
@@ -373,7 +426,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   //Deshabilitado mientras carga (evita iniciar sesión dos veces)
-                  onPressed: (_isLoading || _isGoogleLoading) ? null : _onLogin,
+                  onPressed: _busy ? null : _onLogin,
                   disabledColor: GStoreColors.purple,
                   //5.9 Mostrar CircularProgressIndicator si está cargando, o el texto Login
                   child: _isLoading
@@ -392,7 +445,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: (_isLoading || _isGoogleLoading) ? null : _onGoogleLogin,
+                  onPressed: _busy ? null : _onGoogleLogin,
                   icon: _isGoogleLoading
                       ? const SizedBox(
                           width: 20,
@@ -409,6 +462,28 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                   label: const Text(
                     'Continuar con Google',
+                    style: TextStyle(fontSize: 16, color: Colors.white),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                //Botón "Continuar con GitLab" (Supabase Auth)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: Size(screenSize.width, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: _busy ? null : _onGitLabLogin,
+                  icon: _isGitLabLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.code, color: Color(0xFFFC6D26)),
+                  label: const Text(
+                    'Continuar con GitLab',
                     style: TextStyle(fontSize: 16, color: Colors.white),
                   ),
                 ),
@@ -457,6 +532,8 @@ class _LoginScreenState extends State<LoginScreen> {
     _typingDebounce?.cancel();
     //Liberar la máquina de estados del osito
     _controller?.dispose();
+    //Dejar de escuchar a Supabase
+    _supabaseSub?.cancel();
     //Liberar los controllers de texto
     emailCtrl.dispose();
     passCtrl.dispose();

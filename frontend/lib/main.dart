@@ -4,6 +4,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'firebase_options.dart';
+//Supabase Auth para el inicio de sesión con GitLab
+import 'package:supabase_flutter/supabase_flutter.dart' as supa;
+import 'secrets.dart';
 import 'screens/login_screen.dart';
 
 Future<void> main() async {
@@ -15,6 +18,9 @@ Future<void> main() async {
 
   //Correos de Firebase (recuperar contraseña) en español
   await FirebaseAuth.instance.setLanguageCode('es');
+
+  //Supabase: además de las imágenes, maneja el inicio de sesión con GitLab
+  await supa.Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
 
   runApp(const MyApp());
 }

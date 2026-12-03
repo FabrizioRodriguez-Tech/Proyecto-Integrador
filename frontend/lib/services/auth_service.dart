@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../firebase_options.dart';
+//GitLab se autentica con Supabase Auth (prefijo supa para no chocar con Firebase)
+import 'package:supabase_flutter/supabase_flutter.dart' as supa;
+import '../secrets.dart';
 import '../screens/login_screen.dart';
 
 //H2.C Lógica de autenticación compartida: Google Sign-In y cerrar sesión
@@ -27,6 +30,30 @@ class AuthService {
     return FirebaseAuth.instance.signInWithCredential(credential);
   }
 
+  //Dirección a la que GitLab regresa al terminar (deep link del AndroidManifest)
+  static const String gitlabRedirect = 'io.supabase.gstore://login-callback';
+
+  //GitLab por Supabase: abre el navegador para iniciar sesión en GitLab.
+  //Al terminar, GitLab regresa a la app por el deep link y Supabase guarda la sesión.
+  static Future<void> signInWithGitLab() async {
+    if (supabaseAnonKey.startsWith('PEGAR')) {
+      throw Exception('Falta la llave anon de Supabase en lib/secrets.dart');
+    }
+    final launched = await supa.Supabase.instance.client.auth.signInWithOAuth(
+      supa.OAuthProvider.gitlab,
+      redirectTo: gitlabRedirect,
+      authScreenLaunchMode: supa.LaunchMode.externalApplication,
+    );
+    if (!launched) throw Exception('No se pudo abrir el navegador');
+  }
+
+  //Usuario que entró con GitLab (null si entró por Firebase)
+  static supa.User? get gitlabUser => supa.Supabase.instance.client.auth.currentUser;
+
+  //Avisa cuando Supabase inicia o cierra sesión
+  static Stream<supa.AuthState> get supabaseAuthChanges =>
+      supa.Supabase.instance.client.auth.onAuthStateChange;
+
   //Cierra sesión en Google (si aplica) y en Firebase, y vuelve al Login
   static Future<void> signOut(BuildContext context) async {
     try {
@@ -35,6 +62,10 @@ class AuthService {
     } catch (_) {
       //Si el usuario entró con correo, no pasa nada
     }
+    try {
+      //Si entró con GitLab, cerramos también la sesión de Supabase
+      if (gitlabUser != null) await supa.Supabase.instance.client.auth.signOut();
+    } catch (_) {}
     await FirebaseAuth.instance.signOut();
     if (!context.mounted) return;
     Navigator.pushAndRemoveUntil(
